@@ -32,5 +32,11 @@
 
 /*======================================================================================================================*/
 
+/*The names and symbols of the services and events that are used for transfering event/service number to name and symbols for showning and logging reurired messages. */
+char const * const events[] = {"🚓 - Police", "🚒 - Fire Department", "🚑 - Ambulance", "🔧🔨 - Maintenance", ""};  // Emergency events names and symbols.
+char const * const EmServSymbs[] = {"🚓", "🚒", "🚑", "🔧🔨",""};                                                   // Emergency service symbols
+char const * const EmServNames[] = {"Police", "Fire Department", "Ambulance", "Maintenance", ""};                   // Emergency service names
 
+/*======================================================================================================================*/
 
+//  🚒🚓🚑  📞🕻🕼🕽🕾🕿🖀🖁🚒🚓🚑  🚐 🚨 🎇 ⚠ 💉 🦠 🩺 ⚕️ ⚠️ 💊  ⛍ ⛟  ⟁ 🚧 🛆 🛠 🔦🔧🔨🔩 🪝
