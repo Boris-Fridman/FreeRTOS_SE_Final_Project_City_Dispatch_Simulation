@@ -1,0 +1,75 @@
+[33mcommit 8358c4e5dd7f5d69e0185e2e8818d15752503357[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m, [m[1;31morigin/main[m[33m, [m[1;31morigin/HEAD[m[33m)[m
+Author: Boris-Fridman <bfrid056@gmail.com>
+Date:   Tue Dec 1 17:40:47 2026 +0200
+
+    Initial commit
+
+[1mdiff --git a/.gitignore b/.gitignore[m
+[1mnew file mode 100644[m
+[1mindex 0000000..845cda6[m
+[1m--- /dev/null[m
+[1m+++ b/.gitignore[m
+[36m@@ -0,0 +1,55 @@[m
+[32m+[m[32m# Prerequisites[m
+[32m+[m[32m*.d[m
+[32m+[m
+[32m+[m[32m# Object files[m
+[32m+[m[32m*.o[m
+[32m+[m[32m*.ko[m
+[32m+[m[32m*.obj[m
+[32m+[m[32m*.elf[m
+[32m+[m
+[32m+[m[32m# Linker output[m
+[32m+[m[32m*.ilk[m
+[32m+[m[32m*.map[m
+[32m+[m[32m*.exp[m
+[32m+[m
+[32m+[m[32m# Precompiled Headers[m
+[32m+[m[32m*.gch[m
+[32m+[m[32m*.pch[m
+[32m+[m
+[32m+[m[32m# Libraries[m
+[32m+[m[32m*.lib[m
+[32m+[m[32m*.a[m
+[32m+[m[32m*.la[m
+[32m+[m[32m*.lo[m
+[32m+[m
+[32m+[m[32m# Shared objects (inc. Windows DLLs)[m
+[32m+[m[32m*.dll[m
+[32m+[m[32m*.so[m
+[32m+[m[32m*.so.*[m
+[32m+[m[32m*.dylib[m
+[32m+[m
+[32m+[m[32m# Executables[m
+[32m+[m[32m*.exe[m
+[32m+[m[32m*.out[m
+[32m+[m[32m*.app[m
+[32m+[m[32m*.i*86[m
+[32m+[m[32m*.x86_64[m
+[32m+[m[32m*.hex[m
+[32m+[m
+[32m+[m[32m# Debug files[m
+[32m+[m[32m*.dSYM/[m
+[32m+[m[32m*.su[m
+[32m+[m[32m*.idb[m
+[32m+[m[32m*.pdb[m
+[32m+[m
+[32m+[m[32m# Kernel Module Compile Results[m
+[32m+[m[32m*.mod*[m
+[32m+[m[32m*.cmd[m
+[32m+[m[32m.tmp_versions/[m
+[32m+[m[32mmodules.order[m
+[32m+[m[32mModule.symvers[m
+[32m+[m[32mMkfile.old[m
+[32m+[m[32mdkms.conf[m
+[32m+[m
+[32m+[m[32m# debug information files[m
+[32m+[m[32m*.dwo[m
+[1mdiff --git a/README.md b/README.md[m
+[1mnew file mode 100644[m
+[1mindex 0000000..687398f[m
+[1m--- /dev/null[m
+[1m+++ b/README.md[m
+[36m@@ -0,0 +1 @@[m
+[32m+[m[32m# FreeRTOS_SE_Final_Project_City_Dispatch_Simulation[m
+\ No newline at end of file[m

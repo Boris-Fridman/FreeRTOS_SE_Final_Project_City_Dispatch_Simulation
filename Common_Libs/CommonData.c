@@ -1,0 +1,36 @@
+
+/*======================================================================================================================*/
+
+#include "CommonData.h"
+
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+
+#ifdef __cplusplus
+#include <cstring>
+#include <cmath>
+#else
+#include <string.h>
+#include <math.h>
+#endif
+
+#include <sys/stat.h>
+#include <sys/types.h>
+
+#include <libgen.h>
+#include <time.h>
+
+
+#if defined(__x86_64__) || defined(_M_X64) || defined(__i386__) || defined(__linux__)  // For Linux
+#include <dirent.h>
+#include <unistd.h>
+#include <errno.h>
+#else  // For ARM
+#endif
+
+
+/*======================================================================================================================*/
+
+
+
