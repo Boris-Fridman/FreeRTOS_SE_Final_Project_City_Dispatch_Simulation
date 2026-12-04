@@ -17,6 +17,10 @@ extern "C" {
 #define MAX(X, Y) ( (X) > (Y) ? (X) : (Y) )  // The macro returning the biggest from the two values.
 #define MIN(X, Y) ( (X) < (Y) ? (X) : (Y) )  // The macro returning the smallest from the two values.
 
+/* Internet information for sending and receiving call-events. */
+#define SERVER_IP "127.0.0.1"             // Server IP address to which are sent the call messages.
+#define SERVER_PORT 6969                  // Server port to which are sent the call messages.
+#define BUFFER_SIZE 1024                  // The length in bytes, of the buffer pointed by the buf paramter that is used by the recvfrom() function.
 
 
 /* Delay limits between sending calls. */
@@ -34,22 +38,22 @@ extern char const * const severities[];
 /* Defines types of events and services. */
 typedef enum
  {
-     E_POLICE,
-     E_FIRE_DEPARTMENT,
-     E_AMBULANCE,
-     E_MAINTENANCE,
-  // ..................
-     E_NUM_EVENTS
+    E_POLICE,
+    E_FIRE_DEPARTMENT,
+    E_AMBULANCE,
+    E_MAINTENANCE,
+// ..................
+    E_NUM_EVENTS
  }
 CallEvents_e;
 
 typedef enum EventSeverity_e
  {
-     E_CRITICAL,
-     E_WARNING,
-     E_NOTICE,
-  // ..................
-     E_NUM_SEVERITIES
+    E_CRITICAL,
+    E_WARNING,
+    E_NOTICE,
+ // ..................
+    E_NUM_SEVERITIES
  }
 EventSeverity_e;
 
@@ -63,6 +67,14 @@ typedef struct
  }CallEeventMess_t;
 
 
+enum Opcode : uint16_t 
+ {
+    OP_RRQ   = 1, // Read request
+    OP_WRQ   = 2, // Write request
+    OP_DATA  = 3, // Data packet
+    OP_ACK   = 4, // Acknowledgment
+    OP_ERROR = 5  // Error code
+ };
 
 
 /*======================================================================================================================*/

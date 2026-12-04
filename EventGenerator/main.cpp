@@ -29,6 +29,7 @@ int main()
 
     sleep(newPeriod);
 
-   } while (1);
+   } 
+  while (1);
   
  }
