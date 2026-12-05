@@ -1,0 +1,12 @@
+sudo apt update
+sudo apt install tftpd-hpa
+sudo systemctl status tftpd-hpa
+sudo tilde /etc/default/tftpd-hpa
+sudo chmod -R 777 /srv/tftp
+file /srv/tftp
+ll /srv/tftp
+info /srv/tftp
+stat /srv/tftp
+sudo systemctl restart tftpd-hpa
+sudo systemctl status tftpd-hpa
+

@@ -27,6 +27,7 @@
 /* USER CODE BEGIN Includes */
 #include "RTOS_Tasks.h"
 #include "CommonData.h"
+#include "lwip.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -108,7 +109,8 @@ int main(void)
   MX_GPIO_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-
+  extern struct netif gnetif;
+  netif_set_hostname(&gnetif, HOST_NAME);
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in cmsis_os2.c) */

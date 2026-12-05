@@ -33,7 +33,7 @@
 
 /* Within 'USER CODE' section, code will be kept by default at each generation */
 /* USER CODE BEGIN 0 */
-
+#undef LWIP_NETIF_HOSTNAME
 /* USER CODE END 0 */
 
 /* Private define ------------------------------------------------------------*/
@@ -536,7 +536,7 @@ err_t ethernetif_init(struct netif *netif)
 
 #if LWIP_NETIF_HOSTNAME
   /* Initialize interface hostname */
-  netif->hostname = "lwip";
+  netif->hostname = "STM32-Device";
 #endif /* LWIP_NETIF_HOSTNAME */
 
   /*

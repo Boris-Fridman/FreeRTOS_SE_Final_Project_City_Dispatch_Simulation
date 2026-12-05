@@ -18,14 +18,21 @@ extern "C" {
 #define MIN(X, Y) ( (X) < (Y) ? (X) : (Y) )  // The macro returning the smallest from the two values.
 
 /* Internet information for sending and receiving call-events. */
-#define SERVER_IP "127.0.0.1"             // Server IP address to which are sent the call messages.
-#define SERVER_PORT 6969                  // Server port to which are sent the call messages.
-#define BUFFER_SIZE 1024                  // The length in bytes, of the buffer pointed by the buf paramter that is used by the recvfrom() function.
+#define HOST_NAME              "EventReceiver"       /* Server Host Name with which the DHCP Connection is recognized. */
+#define DESTIN_IP              "192.168.1.113"        /* Server IP address to which are sent the call messages. */
+#define SERVER_IP              "127.0.0.1"            // Server IP address to which are sent the call messages.
+#define SERVER_PORT             6969                  // Server port to which are sent the call messages.
+#define BUFFER_SIZE             1024                  // The length in bytes, of the buffer pointed by the buf paramter that is used by the recvfrom() function.
 
 
 /* Delay limits between sending calls. */
 #define MIN_EV_SND_DELAY 1                // Minimal delay for sending events ( in seconds )
 #define MAX_EV_SND_DELAY 5                // Maximal delay for sending events ( in seconds )
+
+
+
+
+
 
 
 /*The names and symbols of the services and events that are used for transfering event/service number to name and symbols for showning and logging reurired messages. */

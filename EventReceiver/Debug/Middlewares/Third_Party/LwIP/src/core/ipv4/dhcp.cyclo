@@ -30,6 +30,7 @@
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1444:1:dhcp_option_byte	2
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1452:1:dhcp_option_short	2
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1461:1:dhcp_option_long	2
+../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1473:1:dhcp_option_hostname	6
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1507:1:dhcp_parse_reply	50
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1754:1:dhcp_recv	24
 ../Middlewares/Third_Party/LwIP/src/core/ipv4/dhcp.c:1874:1:dhcp_create_msg	16
