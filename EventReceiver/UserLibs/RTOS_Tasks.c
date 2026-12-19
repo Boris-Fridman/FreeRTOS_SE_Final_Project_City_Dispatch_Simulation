@@ -33,8 +33,8 @@ void TFTP_Task();
 
 
 
-int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on_data_cb);
-int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *file_data, uint32_t total_len);
+int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filename, on_data_cb_def on_data_cb);
+int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filename, const uint8_t *file_data, uint32_t total_len);
 
 void on_data_cb(uint8_t *data, uint16_t len, uint16_t block);
 
@@ -93,12 +93,19 @@ char Data[100] = " Output ";
 void TFTP_Task()
  {
   static int cnt = 0;
+  int sock;
+  struct sockaddr_in server_addr;
+
   for(;;)
    {
 	snprintf(Data, sizeof(Data), "Data %d", cnt);
 	cnt++;
-	tftp_get_file(DESTIN_IP, "TestServer.txt", on_data_cb);
-	tftp_put_file(DESTIN_IP, "OutFile.txt", (char*)Data, strlen(Data));
+    if(OpenConnection(DESTIN_IP, &sock, &server_addr) == 0)
+     {
+      tftp_get_file(&sock, &server_addr, "TestServer.txt", on_data_cb);
+      tftp_put_file(&sock, &server_addr, "OutFile.txt", (char*)Data, strlen(Data));
+      CloseConnection(sock);
+     }
     vTaskDelay(pdMS_TO_TICKS(1000));
    }
   vTaskDelete(NULL); /* Emergency task deletion in case of break in loop existence */
@@ -111,31 +118,13 @@ void TFTP_Task()
 #define TFTP_MAX_PKT_SIZE   (4 + TFTP_BLOCK_SIZE) // 2B Opcode + 2B Block# + 512B Data
 
 
-int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on_data_cb)
+int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filename, on_data_cb_def on_data_cb)
  {
-  int sock;
   int result;
-  struct sockaddr_in server_addr, from_addr;
+  struct sockaddr_in from_addr;
   socklen_t from_len = sizeof(from_addr);
   uint8_t tx_buf[128];
   uint8_t rx_buf[TFTP_MAX_PKT_SIZE];
-
-  // 1. Create UDP Socket
-  result = OpenConnection(server_ip, &sock, &server_addr);
-  if(result!=0)
-   return result;
-//  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
-//  if (sock < 0)
-//   return -1;
-//
-//  // Set a 3-second receive timeout
-//  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-//  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-//
-//  memset(&server_addr, 0, sizeof(server_addr));
-//  server_addr.sin_family = AF_INET;
-//  server_addr.sin_port = htons(SERVER_PORT);
-//  inet_aton(server_ip, &server_addr.sin_addr);
 
   // 2. Build Read Request (RRQ): [Opcode (2B)] [Filename] [0] ["octet"] [0]
   int idx = 0;
@@ -150,9 +139,8 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
   idx += 6;
 
   // 3. Send RRQ to Port 69
-  if (lwip_sendto(sock, tx_buf, idx, 0, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0)
+  if (lwip_sendto(*sock, tx_buf, idx, 0, (struct sockaddr *)server_addr, sizeof(*server_addr)) < 0)
    {
-    lwip_close(sock);
     return -2;
    }
 
@@ -162,11 +150,10 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
   // 4. Receive DATA packets and send ACKs
   while (1)
    {
-    rx_len = lwip_recvfrom(sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+    rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
     if (rx_len < 4)
      {
       // Timeout or malformed packet
-      lwip_close(sock);
       return -3;
      }
 
@@ -175,7 +162,6 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
 
     if (opcode == OP_ERROR)
      {
-      lwip_close(sock);
       return -4;
      }
 
@@ -191,7 +177,7 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
 
       // Build and send ACK to the server's ephemeral port (from_addr)
       uint8_t ack_pkt[4] = { 0, OP_ACK, rx_buf[2], rx_buf[3] };
-      lwip_sendto(sock, ack_pkt, 4, 0, (struct sockaddr *)&from_addr, from_len);
+      lwip_sendto(*sock, ack_pkt, 4, 0, (struct sockaddr *)&from_addr, from_len);
 
       expected_block++;
 
@@ -203,36 +189,15 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
      }
    }
 
-  CloseConnection(sock);
-  //lwip_close(sock);
   return 0;
  }
 
-int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *file_data, uint32_t total_len)
+int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filename, const uint8_t *file_data, uint32_t total_len)
  {
-  int sock;
-  struct sockaddr_in server_addr, from_addr;
+  struct sockaddr_in from_addr;
   socklen_t from_len = sizeof(from_addr);
   uint8_t tx_buf[TFTP_MAX_PKT_SIZE];
   uint8_t rx_buf[64];
-  int result;
-
-  result = OpenConnection(server_ip, &sock, &server_addr);
-  if(result!=0)
-   return result;
-
-
-//  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
-//  if (sock < 0)
-//   return -1;
-//
-//  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-//  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-//
-//  memset(&server_addr, 0, sizeof(server_addr));
-//  server_addr.sin_family = AF_INET;
-//  server_addr.sin_port = htons(SERVER_PORT);
-//  inet_aton(server_ip, &server_addr.sin_addr);
 
   // 1. Build Write Request (WRQ): [Opcode 2 (2B)] [Filename] [0] ["octet"] [0]
   int idx = 0;
@@ -247,17 +212,15 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
   idx += 6;
 
   // 2. Send WRQ to Port 69
-  if (lwip_sendto(sock, tx_buf, idx, 0, (struct sockaddr *)&server_addr, sizeof(server_addr)) < 0)
+  if (lwip_sendto(*sock, tx_buf, idx, 0, (struct sockaddr *)server_addr, sizeof(*server_addr)) < 0)
    {
-    lwip_close(sock);
     return -2;
    }
 
   // 3. Wait for initial ACK (Block 0) from server's ephemeral port
-  int rx_len = lwip_recvfrom(sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+  int rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
   if (rx_len < 4)
    {
-    lwip_close(sock);
     return -3; // Timeout
    }
 
@@ -265,7 +228,6 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
   uint16_t ack_block = (rx_buf[2] << 8) | rx_buf[3];
   if (opcode != OP_ACK || ack_block != 0)
    {
-    lwip_close(sock);
     return -4; // Server rejected WRQ (e.g., missing --create or permissions)
    }
 
@@ -290,17 +252,15 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
      }
 
     // Send to the ephemeral port captured in from_addr
-    if (lwip_sendto(sock, tx_buf, 4 + chunk_len, 0, (struct sockaddr *)&from_addr, from_len) < 0)
+    if (lwip_sendto(*sock, tx_buf, 4 + chunk_len, 0, (struct sockaddr *)&from_addr, from_len) < 0)
      {
-      lwip_close(sock);
       return -5;
      }
 
     // Wait for ACK matching block_num
-    rx_len = lwip_recvfrom(sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+    rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
     if (rx_len < 4)
      {
-      lwip_close(sock);
       return -6;
      }
 
@@ -309,7 +269,6 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
 
     if (opcode == OP_ERROR || opcode != OP_ACK || ack_block != block_num)
      {
-      lwip_close(sock);
       return -7;
      }
 
@@ -324,8 +283,6 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
      }
    }
 
-  CloseConnection(sock);
-  //lwip_close(sock);
   return 0;
  }
 
