@@ -45,6 +45,12 @@ int CloseConnection(int sock);
 int LoadAccessRequest(const int *sock, const struct sockaddr_in *server_addr, const char *filename, uint8_t OpCode, uint8_t tx_buf[]);
 int GetResponse(const int *sock, const struct sockaddr_in *from_addr, socklen_t *from_len, uint16_t *OpCode, uint8_t rx_buf[], size_t rx_size, uint16_t *BlockNum);
 
+void SendAcknowledge(const int *sock, const struct sockaddr_in *from_addr, socklen_t from_len, uint8_t rx_buf[]);
+int SendPacket(const int *sock, const struct sockaddr_in *from_addr, socklen_t from_len, uint8_t tx_buf[], uint16_t block_num, const uint8_t chunk[], uint16_t chunk_len);
+int CheckAcknowledge(const int *sock, const struct sockaddr_in *from_addr, socklen_t *from_len, uint16_t *OpCode, uint16_t *AckBlock, uint8_t rx_buf[], size_t rx_size);
+
+
+
 void RunRTOS()
  {
   BaseType_t Result;
@@ -146,7 +152,6 @@ int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filena
       return -3;
      }
 
-
     if (opcode == OP_ERROR)
      {
       return -4;
@@ -163,8 +168,7 @@ int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filena
        }
 
       // Build and send ACK to the server's ephemeral port (from_addr)
-      uint8_t ack_pkt[4] = { 0, OP_ACK, rx_buf[2], rx_buf[3] };
-      lwip_sendto(*sock, ack_pkt, 4, 0, (struct sockaddr *)&from_addr, from_len);
+      SendAcknowledge(sock, &from_addr, from_len, rx_buf);
 
       expected_block++;
 
@@ -216,32 +220,18 @@ int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filena
     uint32_t remaining = total_len - offset;
     uint16_t chunk_len = (remaining >= TFTP_BLOCK_SIZE) ? TFTP_BLOCK_SIZE : (uint16_t)remaining;
 
-    // Build DATA packet: [Opcode 3 (2B)] [Block# (2B)] [Data (0..512B)]
-    tx_buf[0] = 0;
-    tx_buf[1] = OP_DATA;
-    tx_buf[2] = (block_num >> 8) & 0xFF;
-    tx_buf[3] = block_num & 0xFF;
 
-    if (chunk_len > 0)
-     {
-      memcpy(&tx_buf[4], &file_data[offset], chunk_len);
-     }
-
-    // Send to the ephemeral port captured in from_addr
-    if (lwip_sendto(*sock, tx_buf, 4 + chunk_len, 0, (struct sockaddr *)&from_addr, from_len) < 0)
+    if(SendPacket(sock, &from_addr, from_len, tx_buf, block_num, &file_data[offset], chunk_len) < 0)
      {
       return -5;
      }
 
     // Wait for ACK matching block_num
-    rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+    rx_len = CheckAcknowledge(sock, &from_addr, &from_len, &opcode, &ack_block, rx_buf, sizeof(rx_buf));
     if (rx_len < 4)
      {
       return -6;
      }
-
-    opcode = (rx_buf[0] << 8) | rx_buf[1];
-    ack_block = (rx_buf[2] << 8) | rx_buf[3];
 
     if (opcode == OP_ERROR || opcode != OP_ACK || ack_block != block_num)
      {
@@ -266,10 +256,12 @@ int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filena
 
 void on_data_cb(uint8_t *data, uint16_t len, uint16_t block)
  {
-  char strtoprint[TFTP_BLOCK_SIZE + 2];
+  char strtoprint[TFTP_BLOCK_SIZE + 2] = {0};
   strncpy(strtoprint, (char*)data, MIN(TFTP_BLOCK_SIZE, len));
   printf("%s\n\r", strtoprint);
  }
+
+
 
 
 int OpenConnection(const char *server_ip, int *sock, struct sockaddr_in *server_addr)
@@ -324,15 +316,50 @@ int GetResponse(const int *sock, const struct sockaddr_in *from_addr, socklen_t 
  {
   int rx_len;
   rx_len = lwip_recvfrom(*sock, rx_buf, rx_size, 0, (struct sockaddr *)from_addr, from_len);
-  if (rx_len > 4)
+  if (rx_len >= 4)
    {
-    if(OpCode != NULL)*OpCode = (rx_buf[0] << 8) | rx_buf[1];
-    if(BlockNum != NULL)*BlockNum = (rx_buf[2] << 8) | rx_buf[3];
+    if(OpCode != NULL)*OpCode = (((uint16_t)rx_buf[0] << 8) | ((uint16_t)rx_buf[1]));
+    if(BlockNum != NULL)*BlockNum = (((uint16_t)rx_buf[2] << 8) | ((uint16_t)rx_buf[3]));
    }
   return rx_len;
  }
 
+void SendAcknowledge(const int *sock, const struct sockaddr_in *from_addr, socklen_t from_len, uint8_t rx_buf[])
+ {
+  // Build and send ACK to the server's ephemeral port (from_addr)
+  uint8_t ack_pkt[4] = { 0, OP_ACK, rx_buf[2], rx_buf[3] };
+  lwip_sendto(*sock, ack_pkt, 4, 0, (struct sockaddr *)from_addr, from_len);
+ }
 
+int SendPacket(const int *sock, const struct sockaddr_in *from_addr, socklen_t from_len, uint8_t tx_buf[], uint16_t block_num, const uint8_t chunk[], uint16_t chunk_len)
+ {
+  // Build DATA packet: [Opcode 3 (2B)] [Block# (2B)] [Data (0..512B)]
+  tx_buf[0] = 0;
+  tx_buf[1] = OP_DATA;
+  tx_buf[2] = (block_num >> 8) & 0xFF;
+  tx_buf[3] = block_num & 0xFF;
+
+  if (chunk_len > 0)
+   {
+    memcpy(&tx_buf[4], chunk, chunk_len);
+   }
+
+  // Send to the ephemeral port captured in from_addr
+  return lwip_sendto(*sock, tx_buf, 4 + chunk_len, 0, (struct sockaddr *)from_addr, from_len);
+ }
+
+int CheckAcknowledge(const int *sock, const struct sockaddr_in *from_addr, socklen_t *from_len, uint16_t *OpCode, uint16_t *AckBlock, uint8_t rx_buf[], size_t rx_size)
+ {
+  int rx_len;
+  // Wait for ACK matching block_num
+  rx_len = lwip_recvfrom(*sock, rx_buf, rx_size, 0, (struct sockaddr *)from_addr, from_len);
+  if (rx_len >= 4)
+   {
+    *OpCode = (rx_buf[0] << 8) | rx_buf[1];
+    *AckBlock = (rx_buf[2] << 8) | rx_buf[3];
+   }
+  return rx_len;
+ }
 
 
 
