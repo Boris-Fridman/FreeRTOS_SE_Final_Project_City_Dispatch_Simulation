@@ -1,7 +1,9 @@
-../UserLibs/RTOS_Tasks.c:41:6:RunRTOS	1
-../UserLibs/RTOS_Tasks.c:53:6:Wait_for_DHCP	3
-../UserLibs/RTOS_Tasks.c:70:6:NetworkTask	1
-../UserLibs/RTOS_Tasks.c:88:6:TFTP_Task	1
-../UserLibs/RTOS_Tasks.c:109:5:tftp_get_file	10
-../UserLibs/RTOS_Tasks.c:201:5:tftp_put_file	14
-../UserLibs/RTOS_Tasks.c:317:6:on_data_cb	1
+../UserLibs/RTOS_Tasks.c:46:6:RunRTOS	1
+../UserLibs/RTOS_Tasks.c:58:6:Wait_for_DHCP	3
+../UserLibs/RTOS_Tasks.c:75:6:NetworkTask	1
+../UserLibs/RTOS_Tasks.c:93:6:TFTP_Task	1
+../UserLibs/RTOS_Tasks.c:114:5:tftp_get_file	10
+../UserLibs/RTOS_Tasks.c:211:5:tftp_put_file	14
+../UserLibs/RTOS_Tasks.c:334:6:on_data_cb	1
+../UserLibs/RTOS_Tasks.c:342:5:OpenConnection	2
+../UserLibs/RTOS_Tasks.c:361:5:CloseConnection	1

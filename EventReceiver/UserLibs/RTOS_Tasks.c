@@ -38,6 +38,11 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
 
 void on_data_cb(uint8_t *data, uint16_t len, uint16_t block);
 
+
+int OpenConnection(const char *server_ip, int *sock, struct sockaddr_in *server_addr);
+int CloseConnection(int sock);
+
+
 void RunRTOS()
  {
   BaseType_t Result;
@@ -109,24 +114,28 @@ void TFTP_Task()
 int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on_data_cb)
  {
   int sock;
+  int result;
   struct sockaddr_in server_addr, from_addr;
   socklen_t from_len = sizeof(from_addr);
   uint8_t tx_buf[128];
   uint8_t rx_buf[TFTP_MAX_PKT_SIZE];
 
   // 1. Create UDP Socket
-  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
-  if (sock < 0)
-   return -1;
-
-  // Set a 3-second receive timeout
-  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-
-  memset(&server_addr, 0, sizeof(server_addr));
-  server_addr.sin_family = AF_INET;
-  server_addr.sin_port = htons(SERVER_PORT);
-  inet_aton(server_ip, &server_addr.sin_addr);
+  result = OpenConnection(server_ip, &sock, &server_addr);
+  if(result!=0)
+   return result;
+//  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
+//  if (sock < 0)
+//   return -1;
+//
+//  // Set a 3-second receive timeout
+//  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+//  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+//
+//  memset(&server_addr, 0, sizeof(server_addr));
+//  server_addr.sin_family = AF_INET;
+//  server_addr.sin_port = htons(SERVER_PORT);
+//  inet_aton(server_ip, &server_addr.sin_addr);
 
   // 2. Build Read Request (RRQ): [Opcode (2B)] [Filename] [0] ["octet"] [0]
   int idx = 0;
@@ -194,7 +203,8 @@ int tftp_get_file(const char *server_ip, const char *filename, on_data_cb_def on
      }
    }
 
-  lwip_close(sock);
+  CloseConnection(sock);
+  //lwip_close(sock);
   return 0;
  }
 
@@ -205,18 +215,24 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
   socklen_t from_len = sizeof(from_addr);
   uint8_t tx_buf[TFTP_MAX_PKT_SIZE];
   uint8_t rx_buf[64];
+  int result;
 
-  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
-  if (sock < 0)
-   return -1;
+  result = OpenConnection(server_ip, &sock, &server_addr);
+  if(result!=0)
+   return result;
 
-  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
-  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
 
-  memset(&server_addr, 0, sizeof(server_addr));
-  server_addr.sin_family = AF_INET;
-  server_addr.sin_port = htons(SERVER_PORT);
-  inet_aton(server_ip, &server_addr.sin_addr);
+//  sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
+//  if (sock < 0)
+//   return -1;
+//
+//  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+//  lwip_setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+//
+//  memset(&server_addr, 0, sizeof(server_addr));
+//  server_addr.sin_family = AF_INET;
+//  server_addr.sin_port = htons(SERVER_PORT);
+//  inet_aton(server_ip, &server_addr.sin_addr);
 
   // 1. Build Write Request (WRQ): [Opcode 2 (2B)] [Filename] [0] ["octet"] [0]
   int idx = 0;
@@ -308,7 +324,8 @@ int tftp_put_file(const char *server_ip, const char *filename, const uint8_t *fi
      }
    }
 
-  lwip_close(sock);
+  CloseConnection(sock);
+  //lwip_close(sock);
   return 0;
  }
 
@@ -319,5 +336,31 @@ void on_data_cb(uint8_t *data, uint16_t len, uint16_t block)
   char strtoprint[TFTP_BLOCK_SIZE + 2];
   strncpy(strtoprint, (char*)data, MIN(TFTP_BLOCK_SIZE, len));
   printf("%s\n\r", strtoprint);
+ }
+
+
+int OpenConnection(const char *server_ip, int *sock, struct sockaddr_in *server_addr)
+ {
+  // 1. Create UDP Socket
+  *sock = lwip_socket(AF_INET, SOCK_DGRAM, 0);
+  if (*sock < 0)
+   return -1;
+
+  // Set a 3-second receive timeout
+  struct timeval tv = { .tv_sec = 3, .tv_usec = 0 };
+  lwip_setsockopt(*sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+  memset(server_addr, 0, sizeof(*server_addr));
+  server_addr->sin_family = AF_INET;
+  server_addr->sin_port = htons(SERVER_PORT);
+  inet_aton(server_ip, &server_addr->sin_addr);
+
+  return 0;
+ }
+
+int CloseConnection(int sock)
+ {
+  lwip_close(sock);
+  return 0;
  }
 
