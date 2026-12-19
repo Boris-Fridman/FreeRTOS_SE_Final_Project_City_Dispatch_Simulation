@@ -43,6 +43,7 @@ int OpenConnection(const char *server_ip, int *sock, struct sockaddr_in *server_
 int CloseConnection(int sock);
 
 int LoadAccessRequest(const int *sock, const struct sockaddr_in *server_addr, const char *filename, uint8_t OpCode, uint8_t tx_buf[]);
+int GetResponse(const int *sock, const struct sockaddr_in *from_addr, socklen_t *from_len, uint16_t *OpCode, uint8_t rx_buf[], size_t rx_size, uint16_t *BlockNum);
 
 void RunRTOS()
  {
@@ -126,25 +127,25 @@ int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filena
   uint8_t tx_buf[128];
   uint8_t rx_buf[TFTP_MAX_PKT_SIZE];
 
+  uint16_t expected_block = 1;
+  int rx_len;
+
+  uint16_t opcode;
+  uint16_t block_num;
 
   if(LoadAccessRequest(sock, server_addr, filename, OP_RRQ, tx_buf) < 0)
    return -2;
 
-  uint16_t expected_block = 1;
-  int rx_len;
-
   // 4. Receive DATA packets and send ACKs
   while (1)
    {
-    rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+    rx_len = GetResponse(sock, &from_addr, &from_len, &opcode, rx_buf, sizeof(rx_buf), &block_num);
     if (rx_len < 4)
      {
       // Timeout or malformed packet
       return -3;
      }
 
-    uint16_t opcode = (rx_buf[0] << 8) | rx_buf[1];
-    uint16_t block_num = (rx_buf[2] << 8) | rx_buf[3];
 
     if (opcode == OP_ERROR)
      {
@@ -185,19 +186,22 @@ int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filena
   uint8_t tx_buf[TFTP_MAX_PKT_SIZE];
   uint8_t rx_buf[64];
 
+  int rx_len;
+
+  uint16_t opcode;
+  uint16_t ack_block;
+
 
   if(LoadAccessRequest(sock, server_addr, filename, OP_WRQ, tx_buf) < 0)
    return -2;
 
   // 3. Wait for initial ACK (Block 0) from server's ephemeral port
-  int rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
+  rx_len = GetResponse(sock, &from_addr, &from_len, &opcode, rx_buf, sizeof(rx_buf), &ack_block);
   if (rx_len < 4)
    {
     return -3; // Timeout
    }
 
-  uint16_t opcode = (rx_buf[0] << 8) | rx_buf[1];
-  uint16_t ack_block = (rx_buf[2] << 8) | rx_buf[3];
   if (opcode != OP_ACK || ack_block != 0)
    {
     return -4; // Server rejected WRQ (e.g., missing --create or permissions)
@@ -314,6 +318,21 @@ int LoadAccessRequest(const int *sock, const struct sockaddr_in *server_addr, co
    }
  return 0;
  }
+
+
+int GetResponse(const int *sock, const struct sockaddr_in *from_addr, socklen_t *from_len, uint16_t *OpCode, uint8_t rx_buf[], size_t rx_size, uint16_t *BlockNum)
+ {
+  int rx_len;
+  rx_len = lwip_recvfrom(*sock, rx_buf, rx_size, 0, (struct sockaddr *)from_addr, from_len);
+  if (rx_len > 4)
+   {
+    if(OpCode != NULL)*OpCode = (rx_buf[0] << 8) | rx_buf[1];
+    if(BlockNum != NULL)*BlockNum = (rx_buf[2] << 8) | rx_buf[3];
+   }
+  return rx_len;
+ }
+
+
 
 
 
