@@ -42,6 +42,7 @@ void on_data_cb(uint8_t *data, uint16_t len, uint16_t block);
 int OpenConnection(const char *server_ip, int *sock, struct sockaddr_in *server_addr);
 int CloseConnection(int sock);
 
+int LoadAccessRequest(const int *sock, const struct sockaddr_in *server_addr, const char *filename, uint8_t OpCode, uint8_t tx_buf[]);
 
 void RunRTOS()
  {
@@ -103,7 +104,7 @@ void TFTP_Task()
     if(OpenConnection(DESTIN_IP, &sock, &server_addr) == 0)
      {
       tftp_get_file(&sock, &server_addr, "TestServer.txt", on_data_cb);
-      tftp_put_file(&sock, &server_addr, "OutFile.txt", (char*)Data, strlen(Data));
+      tftp_put_file(&sock, &server_addr, "OutFile.txt", (uint8_t*)Data, strlen(Data));
       CloseConnection(sock);
      }
     vTaskDelay(pdMS_TO_TICKS(1000));
@@ -120,29 +121,14 @@ void TFTP_Task()
 
 int tftp_get_file(int *sock, struct sockaddr_in *server_addr, const char *filename, on_data_cb_def on_data_cb)
  {
-  int result;
   struct sockaddr_in from_addr;
   socklen_t from_len = sizeof(from_addr);
   uint8_t tx_buf[128];
   uint8_t rx_buf[TFTP_MAX_PKT_SIZE];
 
-  // 2. Build Read Request (RRQ): [Opcode (2B)] [Filename] [0] ["octet"] [0]
-  int idx = 0;
-  tx_buf[idx++] = 0;
-  tx_buf[idx++] = OP_RRQ;
 
-  size_t fname_len = strlen(filename) + 1;
-  memcpy(&tx_buf[idx], filename, fname_len);
-  idx += fname_len;
-
-  memcpy(&tx_buf[idx], "octet", 6);
-  idx += 6;
-
-  // 3. Send RRQ to Port 69
-  if (lwip_sendto(*sock, tx_buf, idx, 0, (struct sockaddr *)server_addr, sizeof(*server_addr)) < 0)
-   {
-    return -2;
-   }
+  if(LoadAccessRequest(sock, server_addr, filename, OP_RRQ, tx_buf) < 0)
+   return -2;
 
   uint16_t expected_block = 1;
   int rx_len;
@@ -199,23 +185,9 @@ int tftp_put_file(int *sock, struct sockaddr_in *server_addr, const char *filena
   uint8_t tx_buf[TFTP_MAX_PKT_SIZE];
   uint8_t rx_buf[64];
 
-  // 1. Build Write Request (WRQ): [Opcode 2 (2B)] [Filename] [0] ["octet"] [0]
-  int idx = 0;
-  tx_buf[idx++] = 0;
-  tx_buf[idx++] = OP_WRQ;
 
-  size_t fname_len = strlen(filename) + 1;
-  memcpy(&tx_buf[idx], filename, fname_len);
-  idx += fname_len;
-
-  memcpy(&tx_buf[idx], "octet", 6);
-  idx += 6;
-
-  // 2. Send WRQ to Port 69
-  if (lwip_sendto(*sock, tx_buf, idx, 0, (struct sockaddr *)server_addr, sizeof(*server_addr)) < 0)
-   {
-    return -2;
-   }
+  if(LoadAccessRequest(sock, server_addr, filename, OP_WRQ, tx_buf) < 0)
+   return -2;
 
   // 3. Wait for initial ACK (Block 0) from server's ephemeral port
   int rx_len = lwip_recvfrom(*sock, rx_buf, sizeof(rx_buf), 0, (struct sockaddr *)&from_addr, &from_len);
@@ -320,4 +292,28 @@ int CloseConnection(int sock)
   lwip_close(sock);
   return 0;
  }
+
+int LoadAccessRequest(const int *sock, const struct sockaddr_in *server_addr, const char *filename, uint8_t OpCode, uint8_t tx_buf[])
+ {
+  // 2. Build Read Request (RRQ): [Opcode (2B)] [Filename] [0] ["octet"] [0]
+  int idx = 0;
+  tx_buf[idx++] = 0;
+  tx_buf[idx++] = OpCode;
+
+  size_t fname_len = strlen(filename) + 1;
+  memcpy(&tx_buf[idx], filename, fname_len);
+  idx += fname_len;
+
+  memcpy(&tx_buf[idx], "octet", 6);
+  idx += 6;
+
+  // 3. Send RRQ to Port 69
+  if (lwip_sendto(*sock, tx_buf, idx, 0, (struct sockaddr *)server_addr, sizeof(*server_addr)) < 0)
+   {
+    return -2;
+   }
+ return 0;
+ }
+
+
 
