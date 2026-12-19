@@ -57,16 +57,18 @@ static void MPU_Config(void);
 void MX_FREERTOS_Init(void);
 /* USER CODE BEGIN PFP */
 int _write(int file, char *ptr, int len)
-{
-HAL_UART_Transmit(&huart3, (uint8_t*)ptr, len - 1, HAL_MAX_DELAY);
-if (ptr[len - 1] == '\n') {
-HAL_UART_Transmit(&huart3, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
-}
-else {
-HAL_UART_Transmit(&huart3, (uint8_t*)ptr + len - 1, 1, HAL_MAX_DELAY);
-}
-return len;
-}
+ {
+  HAL_UART_Transmit(&huart3, (uint8_t*)ptr, len - 1, HAL_MAX_DELAY);
+  if (ptr[len - 1] == '\n')
+   {
+    HAL_UART_Transmit(&huart3, (uint8_t*)"\r\n", 2, HAL_MAX_DELAY);
+   }
+  else
+   {
+    HAL_UART_Transmit(&huart3, (uint8_t*)ptr + len - 1, 1, HAL_MAX_DELAY);
+   }
+  return len;
+ }
 
 /* USER CODE END PFP */
 
@@ -109,8 +111,10 @@ int main(void)
   MX_GPIO_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  extern struct netif gnetif;
-  netif_set_hostname(&gnetif, HOST_NAME);
+  printf("Starting Event Receiving Program...\n\r");
+//  extern struct netif gnetif;
+//  netif_set_hostname(&gnetif, HOST_NAME);
+#ifdef USE_SYETEM_RTOS
   /* USER CODE END 2 */
 
   /* Call init function for freertos objects (in cmsis_os2.c) */
@@ -123,6 +127,9 @@ int main(void)
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
+#else
+  RunRTOS();
+#endif // USE_SYETEM_RTOS
   while (1)
   {
     /* USER CODE END WHILE */
