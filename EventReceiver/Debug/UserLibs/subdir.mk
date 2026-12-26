@@ -5,13 +5,16 @@
 
 # Add inputs and outputs from these tool invocations to the build variables 
 C_SRCS += \
-../UserLibs/RTOS_Tasks.c 
+../UserLibs/RTOS_Tasks.c \
+../UserLibs/TFTPMan.c 
 
 OBJS += \
-./UserLibs/RTOS_Tasks.o 
+./UserLibs/RTOS_Tasks.o \
+./UserLibs/TFTPMan.o 
 
 C_DEPS += \
-./UserLibs/RTOS_Tasks.d 
+./UserLibs/RTOS_Tasks.d \
+./UserLibs/TFTPMan.d 
 
 
 # Each subdirectory must supply rules for building sources it contributes
@@ -21,7 +24,7 @@ UserLibs/%.o UserLibs/%.su UserLibs/%.cyclo: ../UserLibs/%.c UserLibs/subdir.mk
 clean: clean-UserLibs
 
 clean-UserLibs:
-	-$(RM) ./UserLibs/RTOS_Tasks.cyclo ./UserLibs/RTOS_Tasks.d ./UserLibs/RTOS_Tasks.o ./UserLibs/RTOS_Tasks.su
+	-$(RM) ./UserLibs/RTOS_Tasks.cyclo ./UserLibs/RTOS_Tasks.d ./UserLibs/RTOS_Tasks.o ./UserLibs/RTOS_Tasks.su ./UserLibs/TFTPMan.cyclo ./UserLibs/TFTPMan.d ./UserLibs/TFTPMan.o ./UserLibs/TFTPMan.su
 
 .PHONY: clean-UserLibs
 

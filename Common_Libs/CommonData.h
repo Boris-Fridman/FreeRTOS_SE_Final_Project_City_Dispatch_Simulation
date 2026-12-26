@@ -38,32 +38,69 @@ extern char const *const EmServNames[]; /* Emergency service names             *
 extern char const *const severities[];
 
 /* Defines types of events and services. */
-typedef enum {
-	E_POLICE, E_FIRE_DEPARTMENT, E_AMBULANCE, E_MAINTENANCE,
+#ifndef __cplusplus
+typedef
+#endif
+enum CallEvents_e
+ {
+	E_POLICE,
+	E_FIRE_DEPARTMENT,
+	E_AMBULANCE,
+	E_MAINTENANCE,
 // ..................
 	E_NUM_EVENTS
-} CallEvents_e;
+ }
+#ifndef __cplusplus
+CallEvents_e
+#endif
+;
 
-typedef enum EventSeverity_e {
-	E_CRITICAL, E_WARNING, E_NOTICE,
-	// ..................
+#ifndef __cplusplus
+typedef
+#endif
+enum EventSeverity_e
+ {
+	E_CRITICAL,
+	E_WARNING,
+	E_NOTICE,
+// ..................
 	E_NUM_SEVERITIES
-} EventSeverity_e;
+ }
+#ifndef __cplusplus
+EventSeverity_e
+#endif
+;
 
 /* The call message structure sent via netwonk. */
-typedef struct {
+#ifndef __cplusplus
+typedef
+#endif
+struct CallEeventMess_s
+ {
 	uint32_t msgID;            // Message ID.      Is generally used as index.
 	CallEvents_e event; // Call event type. Is used as type of emergency service that can be used as police, ambulance, fire or maintenance.
 	EventSeverity_e severity;  // Event severity.
-} CallEeventMess_t;
+ }
+#ifndef __cplusplus
+CallEeventMess_s
+#endif
+;
 
-enum Opcode {
+#ifndef __cplusplus
+typedef
+#endif
+enum Opcode_e
+ {
 	OP_RRQ = 1, // Read request
 	OP_WRQ = 2, // Write request
 	OP_DATA = 3, // Data packet
 	OP_ACK = 4, // Acknowledgment
 	OP_ERROR = 5  // Error code
-};
+ }
+#ifndef __cplusplus
+Opcode_e
+#endif
+;
 
 /*======================================================================================================================*/
 

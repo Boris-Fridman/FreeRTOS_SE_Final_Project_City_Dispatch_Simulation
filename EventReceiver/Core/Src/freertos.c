@@ -28,6 +28,7 @@
 #include "netif.h"
 #include "CommonData.h"
 #include "RTOS_Tasks.h"
+#include "TFTPMan.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/

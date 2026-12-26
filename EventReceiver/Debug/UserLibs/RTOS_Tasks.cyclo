@@ -1,14 +1,3 @@
-../UserLibs/RTOS_Tasks.c:54:6:RunRTOS	1
-../UserLibs/RTOS_Tasks.c:66:6:Wait_for_DHCP	3
-../UserLibs/RTOS_Tasks.c:83:6:NetworkTask	1
-../UserLibs/RTOS_Tasks.c:101:6:TFTP_Task	2
-../UserLibs/RTOS_Tasks.c:129:5:tftp_get_file	9
-../UserLibs/RTOS_Tasks.c:186:5:tftp_put_file	12
-../UserLibs/RTOS_Tasks.c:257:6:on_data_cb	1
-../UserLibs/RTOS_Tasks.c:267:5:OpenConnection	2
-../UserLibs/RTOS_Tasks.c:286:5:CloseConnection	1
-../UserLibs/RTOS_Tasks.c:292:5:LoadAccessRequest	2
-../UserLibs/RTOS_Tasks.c:315:5:GetResponse	4
-../UserLibs/RTOS_Tasks.c:327:6:SendAcknowledge	1
-../UserLibs/RTOS_Tasks.c:334:5:SendPacket	2
-../UserLibs/RTOS_Tasks.c:351:5:CheckAcknowledge	2
+../UserLibs/RTOS_Tasks.c:29:6:RunRTOS	1
+../UserLibs/RTOS_Tasks.c:42:6:NetworkTask	1
+../UserLibs/RTOS_Tasks.c:60:6:TFTP_Task	2

@@ -124,3 +124,4 @@
 "./Middlewares/Third_Party/LwIP/src/netif/ppp/vj.o"
 "./Middlewares/Third_Party/LwIP/system/OS/sys_arch.o"
 "./UserLibs/RTOS_Tasks.o"
+"./UserLibs/TFTPMan.o"

@@ -11,7 +11,7 @@ int main()
   uint32_t newPeriod;
   CallEvents_e generated_event;  
   EventSeverity_e generated_severity;
-  CallEeventMess_t Message;
+  CallEeventMess_s Message;
   static uint32_t n = 0;
   srand(time(NULL));
   printf("Starting Evetn Generator.\n\r");   
